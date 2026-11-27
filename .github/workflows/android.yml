@@ -4,7 +4,11 @@ name: Construir APK Android
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   apk:
@@ -43,3 +47,24 @@ jobs:
         with:
           name: taximetro-flota-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Copiar APK a la rama "apk" (descarga directa desde el repositorio)
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/TaximetroFlota.apk
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan apk-tmp
+          git rm -rf --cached . > /dev/null
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/TaximetroFlota.apk .
+          git add TaximetroFlota.apk
+          git commit -m "APK build ${{ github.run_number }} [skip ci]"
+          git push -f origin HEAD:apk
+
+      - name: Publicar como Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.0.${{ github.run_number }}
+          name: Taxímetro Flota ${{ github.run_number }}
+          files: /tmp/TaximetroFlota.apk
+          make_latest: true
