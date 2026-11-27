@@ -1,0 +1,8 @@
+{
+  "appId": "cl.flota.taximetro",
+  "appName": "Taxímetro Flota",
+  "webDir": "www",
+  "android": {
+    "useLegacyBridge": true
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "taximetro-flota",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Taxímetro para la flota: app nativa Android/iPhone con GPS en segundo plano",
+  "scripts": {
+    "preparar": "node scripts/preparar-nativo.js",
+    "android": "npx cap add android && node scripts/preparar-nativo.js && npx cap sync android",
+    "ios": "npx cap add ios && node scripts/preparar-nativo.js && npx cap sync ios",
+    "iconos": "npx capacitor-assets generate"
+  },
+  "dependencies": {
+    "@capacitor-community/background-geolocation": "^1.2.27",
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
+    "@capacitor/local-notifications": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.0.0"
+  }
+}

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111214">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Taxímetro">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" href="icono-192.png">
+<title>Taxímetro Flota</title>
+<style>
+:root{--bg:#111214;--panel:#1b1d21;--line:#2c2f35;--ink:#f2f2f0;--dim:#9a9ea6;--amarillo:#ffc400;--verde:#34c46a;--rojo:#ff5a4f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+main{flex:1;overflow-y:auto;padding:14px 16px 24px}
+.vista{display:none}.vista.on{display:block}
+nav{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--panel)}
+nav button{background:none;border:0;color:var(--dim);font:600 15px system-ui;padding:14px 4px}
+nav button.on{color:var(--amarillo)}
+.cab{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--dim);margin-bottom:10px;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
+.pt{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.pt.ok{background:var(--verde)}.pt.mal{background:var(--rojo)}.pt.med{background:var(--amarillo)}
+.visor{background:#050505;border:2px solid #000;border-radius:18px;padding:18px 16px 16px;box-shadow:inset 0 0 0 1px #26282c}
+.estado{font:800 15px system-ui;letter-spacing:.04em;padding:4px 12px;border-radius:8px;display:inline-block}
+.estado.libre{background:var(--verde);color:#062}
+.estado.ocupado{background:var(--rojo);color:#fff}
+.monto{font:700 clamp(56px,19vw,92px)/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--amarillo);text-align:right;margin:14px 0 4px;text-shadow:0 0 18px rgba(255,196,0,.35);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.sub div{background:#0e0f11;border-radius:10px;padding:8px}
+.sub b{display:block;font:700 20px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub span{font-size:12px;color:var(--dim)}
+.barras{margin-top:14px;display:grid;gap:8px}
+.barra{font-size:12px;color:var(--dim)}
+.barra i{display:block;height:8px;background:#22252a;border-radius:4px;overflow:hidden;margin-top:3px}
+.barra i u{display:block;height:100%;width:0;background:var(--amarillo);transition:width .4s}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:20px;font:800 22px system-ui;margin-top:16px;cursor:pointer}
+.btn.ini{background:var(--verde);color:#042}
+.btn.fin{background:var(--rojo);color:#fff}
+.btn.sec{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-size:16px;padding:14px}
+.aviso{background:#2a2208;border:1px solid #5a4a12;color:#ffe08a;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
+.aviso:empty{display:none}
+h2{font-size:22px;margin:4px 0 12px}
+h3{font-size:16px;margin:20px 0 8px;color:var(--amarillo)}
+label{display:block;font-size:14px;color:var(--dim);margin:12px 0 4px}
+input,select{width:100%;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nota{font-size:13px;color:var(--dim);margin-top:6px}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.res div{background:var(--panel);border-radius:12px;padding:10px}
+.res b{display:block;font-size:20px;white-space:nowrap}.res span{font-size:12px;color:var(--dim)}
+.viaje{background:var(--panel);border-radius:12px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px}
+.viaje small{color:var(--dim);display:block}
+.viaje b{font-size:19px;white-space:nowrap}
+.vacio{color:var(--dim);text-align:center;padding:30px 10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+.modal.on{display:flex}
+.caja{background:var(--panel);border-radius:18px;padding:20px;width:100%;max-width:380px;text-align:center}
+.caja .monto{text-align:center;font-size:58px}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+</head>
+<body>
+<main>
+  <!-- TAXÍMETRO -->
+  <section id="v-taxi" class="vista on">
+    <div class="cab">
+      <span class="chip" id="chipVeh">Sin vehículo</span>
+      <span class="chip"><span class="pt" id="ptGps"></span><span id="txtGps">GPS</span></span>
+      <span class="chip"><span class="pt" id="ptSync"></span><span id="txtSync">Envío</span></span>
+    </div>
+    <div class="visor">
+      <span class="estado libre" id="estado">LIBRE</span>
+      <div class="monto" id="monto">$0</div>
+      <div class="sub">
+        <div><b id="km">0,00</b><span>km</span></div>
+        <div><b id="tiempo">00:00</b><span>tiempo</span></div>
+        <div><b id="tramos">0</b><span>tramos</span></div>
+      </div>
+      <div class="barras">
+        <div class="barra">Distancia hacia el próximo tramo: <span id="tDist">0 / 200 m</span><i><u id="bDist"></u></i></div>
+        <div class="barra">Tiempo hacia el próximo tramo: <span id="tSeg">0 / 60 s</span><i><u id="bSeg"></u></i></div>
+      </div>
+    </div>
+    <button class="btn ini" id="btnAccion">INICIAR VIAJE</button>
+    <div class="aviso" id="aviso"></div>
+  </section>
+
+  <!-- HISTORIAL -->
+  <section id="v-hist" class="vista">
+    <h2>Viajes</h2>
+    <label for="fDia">Día</label>
+    <input type="date" id="fDia">
+    <div class="res" style="margin-top:12px">
+      <div><b id="rMonto">$0</b><span>recaudado</span></div>
+      <div><b id="rViajes">0</b><span>viajes</span></div>
+      <div><b id="rKm">0</b><span>km</span></div>
+    </div>
+    <div id="lista"></div>
+    <button class="btn sec" id="btnEnviar">Enviar reportes pendientes ahora</button>
+    <button class="btn sec" id="btnCsv">Compartir / copiar CSV del día</button>
+  </section>
+
+  <!-- CONFIGURACIÓN -->
+  <section id="v-conf" class="vista">
+    <h2>Configuración</h2>
+    <form id="fConf">
+      <h3>Vehículo</h3>
+      <div class="dos">
+        <div><label for="cPatente">Patente</label><input id="cPatente" required placeholder="ABCD12" autocapitalize="characters"></div>
+        <div><label for="cConductor">Conductor</label><input id="cConductor" placeholder="Nombre"></div>
+      </div>
+      <h3>Tarifa</h3>
+      <div class="dos">
+        <div><label for="cBajada">Bajada de bandera ($)</label><input id="cBajada" type="number" inputmode="numeric" min="0" step="1" required></div>
+        <div><label for="cTramo">Valor por tramo ($)</label><input id="cTramo" type="number" inputmode="numeric" min="0" step="1" required></div>
+        <div><label for="cMetros">Metros por tramo</label><input id="cMetros" type="number" inputmode="numeric" min="10" step="1" required></div>
+        <div><label for="cSeg">Segundos por tramo</label><input id="cSeg" type="number" inputmode="numeric" min="5" step="1" required></div>
+      </div>
+      <p class="nota">Se cobra un tramo cada vez que se completan los metros <b>o</b> los segundos, lo que ocurra primero. Detenido o en taco, los segundos siguen sumando.</p>
+      <h3>Reportes al sitio web (opcional)</h3>
+      <label for="cUrl">Dirección del receptor</label>
+      <input id="cUrl" type="url" placeholder="https://tusitio.cl/flota/api.php">
+      <div class="dos">
+        <div><label for="cClave">Clave de la flota</label><input id="cClave" type="password" autocomplete="off"></div>
+        <div><label for="cInt">Enviar cada</label>
+          <select id="cInt"><option value="1">1 minuto</option><option value="5">5 minutos</option><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">1 hora</option></select></div>
+      </div>
+      <p class="nota">Si no hay internet, los viajes se guardan en el teléfono y se envían cuando vuelva la señal.</p>
+      <button class="btn ini" type="submit">Guardar</button>
+    </form>
+    <button class="btn sec" id="btnProbar">Probar conexión con el sitio</button>
+    <div class="aviso" id="avisoConf"></div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="taxi" class="on">Taxímetro</button>
+  <button data-v="hist">Viajes</button>
+  <button data-v="conf">Ajustes</button>
+</nav>
+
+<div class="modal" id="mFin">
+  <div class="caja">
+    <div>¿Terminar el viaje?</div>
+    <div class="fila" style="margin-top:12px"><button class="btn sec" id="noFin">Seguir</button><button class="btn fin" id="siFin" style="font-size:18px;padding:14px">Terminar</button></div>
+  </div>
+</div>
+<div class="modal" id="mCobro">
+  <div class="caja">
+    <div>Total a cobrar</div>
+    <div class="monto" id="cobroMonto">$0</div>
+    <div id="cobroDet" class="nota"></div>
+    <button class="btn ini" id="okCobro">Listo</button>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const DEF = {patente:'', conductor:'', bajada:500, tramo:200, metros:200, seg:60, url:'', clave:'', intervalo:5};
+const leer = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e) { return d; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
+
+let conf = Object.assign({}, DEF, leer('tx_conf', {}));
+let viajes = leer('tx_viajes', []);
+let actual = leer('tx_actual', null);   // viaje en curso
+let ultimoPunto = null, ultimaPos = null, gpsOk = false, wakeLock = null, ultimoIntento = 0;
+// En la app nativa (Android/iPhone) se usa el GPS en segundo plano; en el navegador, el GPS normal.
+const CAP = window.Capacitor;
+const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+const BG = NATIVO ? CAP.registerPlugin('BackgroundGeolocation') : null;
+let idWatcher = null, modoGps = null;
+
+const pesos = n => '$' + Math.round(n).toLocaleString('es-CL');
+const dos = n => String(Math.floor(n)).padStart(2, '0');
+const hms = s => { s = Math.floor(s); const h = Math.floor(s/3600); return (h ? h + ':' : '') + dos((s%3600)/60) + ':' + dos(s%60); };
+const kmTxt = m => (m/1000).toLocaleString('es-CL', {minimumFractionDigits:2, maximumFractionDigits:2});
+const uid = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+const diaLocal = t => { const d = new Date(t); return d.getFullYear() + '-' + dos(d.getMonth()+1) + '-' + dos(d.getDate()); };
+
+/* ---------- Motor del taxímetro ---------- */
+function avanzar(seg, metros) {
+  if (!actual) return;
+  actual.accSeg += seg; actual.accM += metros;
+  actual.seg += seg; actual.metros += metros;
+  // Un tramo cada "metros" o cada "seg", lo que ocurra primero; al cobrar se reinician ambos contadores.
+  let guard = 0;
+  while ((actual.accM >= actual.t.metros || actual.accSeg >= actual.t.seg) && guard++ < 10000) {
+    if (actual.accM >= actual.t.metros) { actual.accM -= actual.t.metros; actual.accSeg = 0; actual.porDist++; }
+    else { actual.accSeg -= actual.t.seg; actual.accM = 0; actual.porTiempo++; }
+    actual.tramos++;
+    actual.monto = actual.t.bajada + actual.tramos * actual.t.tramo;
+  }
+}
+
+// Suma el tiempo transcurrido desde la última vez (aunque el teléfono haya "dormido" el reloj de la app).
+function ponerAlDia() {
+  if (!actual) return;
+  const ahora = Date.now();
+  avanzar(Math.max(0, (ahora - actual.ultimo) / 1000), 0);
+  actual.ultimo = ahora;
+}
+
+function tick() {
+  if (actual) { ponerAlDia(); guardar('tx_actual', actual); }
+  pintar();
+}
+
+function iniciar() {
+  if (!conf.patente) { aviso('Primero ingresa la patente en Ajustes.'); ver('conf'); return; }
+  const ahora = Date.now();
+  actual = { id: uid(), inicio: ahora, ultimo: ahora,
+    t: {bajada:+conf.bajada, tramo:+conf.tramo, metros:+conf.metros, seg:+conf.seg},
+    monto: +conf.bajada, tramos:0, porDist:0, porTiempo:0, seg:0, metros:0, accSeg:0, accM:0,
+    ini: ultimaPos ? [ultimaPos.lat, ultimaPos.lng] : null };
+  ultimoPunto = null;
+  guardar('tx_actual', actual);
+  pedirWakeLock();
+  activarGps(true);
+  if (!gpsOk) aviso('Sin señal GPS todavía: el tiempo ya cuenta y la distancia se sumará apenas haya señal.');
+  pintar();
+}
+
+function terminar() {
+  tick();
+  const v = actual;
+  const viaje = { id:v.id, vehiculo:conf.patente, conductor:conf.conductor, inicio:v.inicio, fin:Date.now(),
+    duracion_s:Math.round(v.seg), distancia_m:Math.round(v.metros), tramos:v.tramos,
+    tramos_distancia:v.porDist, tramos_tiempo:v.porTiempo,
+    bajada:v.t.bajada, valor_tramo:v.t.tramo, metros_tramo:v.t.metros, segundos_tramo:v.t.seg,
+    monto:v.monto, inicio_pos:v.ini, fin_pos: ultimaPos ? [ultimaPos.lat, ultimaPos.lng] : null, enviado:false };
+  viajes.unshift(viaje);
+  if (viajes.length > 3000) viajes = viajes.filter((x, i) => i < 3000 || !x.enviado);
+  guardar('tx_viajes', viajes);
+  actual = null; ultimoPunto = null;
+  try { localStorage.removeItem('tx_actual'); } catch(e) {}
+  soltarWakeLock();
+  activarGps(false);
+  $('cobroMonto').textContent = pesos(viaje.monto);
+  $('cobroDet').textContent = `${kmTxt(viaje.distancia_m)} km · ${hms(viaje.duracion_s)} · ${viaje.tramos} tramos (${viaje.tramos_distancia} por distancia, ${viaje.tramos_tiempo} por tiempo)`;
+  $('mCobro').classList.add('on');
+  pintar(); pintarHist();
+  enviar();
+}
+
+/* ---------- GPS ---------- */
+function distancia(a, b) {
+  const R = 6371000, r = Math.PI/180;
+  const dLat = (b.lat-a.lat)*r, dLng = (b.lng-a.lng)*r;
+  const x = Math.sin(dLat/2)**2 + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+
+function enPosicion(p) {
+  const c = p.coords, punto = {lat:c.latitude, lng:c.longitude, t:p.timestamp || Date.now(), acc:c.accuracy};
+  ultimaPos = punto;
+  gpsOk = c.accuracy <= 35;
+  $('ptGps').className = 'pt ' + (gpsOk ? 'ok' : 'med');
+  $('txtGps').textContent = 'GPS ±' + Math.round(c.accuracy) + ' m';
+  revisarEnvio();                                   // en segundo plano, los reportes salen desde aquí
+  if (!actual || !gpsOk) return;                   // se ignoran lecturas imprecisas
+  if (!ultimoPunto) { ultimoPunto = punto; return; }
+  const d = distancia(ultimoPunto, punto);
+  const dt = Math.max(0.5, (punto.t - ultimoPunto.t) / 1000);
+  if (d / dt > 55) return;                          // salto imposible (>200 km/h): se descarta
+  const ruido = Math.max(5, Math.min(c.accuracy, ultimoPunto.acc) * 0.6);
+  if (d < ruido) return;                            // vehículo detenido: no sumar "temblor" del GPS
+  ponerAlDia();                                     // primero el tiempo, después la distancia
+  avanzar(0, d);
+  ultimoPunto = punto;
+  guardar('tx_actual', actual);
+}
+
+function enErrorGps(e) {
+  gpsOk = false;
+  $('ptGps').className = 'pt mal';
+  $('txtGps').textContent = e.code === 1 ? 'GPS sin permiso' : 'Sin GPS';
+  if (e.code === 1) aviso('Debes permitir la ubicación para esta página en el navegador del teléfono.');
+}
+
+function iniciarGps() {
+  if (NATIVO) { activarGps(!!actual); return; }
+  if (!('geolocation' in navigator)) { enErrorGps({code:2}); return; }
+  navigator.geolocation.watchPosition(enPosicion, enErrorGps, {enableHighAccuracy:true, maximumAge:0, timeout:20000});
+}
+
+// App nativa: durante un viaje el GPS sigue con la pantalla bloqueada o con otra app abierta
+// (Android muestra la notificación "Taxímetro en servicio"). Libre, el GPS solo corre con la app a la vista.
+async function activarGps(enViaje) {
+  if (!NATIVO) return;
+  const modo = enViaje ? 'fondo' : 'frente';
+  if (modoGps === modo && idWatcher) return;
+  modoGps = modo;
+  try { if (idWatcher) await BG.removeWatcher({id: idWatcher}); } catch(e) {}
+  idWatcher = null;
+  const opciones = {requestPermissions: true, stale: false, distanceFilter: 0};
+  if (enViaje) { opciones.backgroundTitle = 'Taxímetro en servicio'; opciones.backgroundMessage = 'Midiendo distancia y tiempo del viaje en curso'; }
+  try {
+    idWatcher = await BG.addWatcher(opciones, (loc, err) => {
+      if (err) {
+        enErrorGps({code: err.code === 'NOT_AUTHORIZED' ? 1 : 2});
+        if (err.code === 'NOT_AUTHORIZED') { aviso('Activa la ubicación "Permitir siempre" para el Taxímetro en los ajustes del teléfono.'); try { BG.openSettings(); } catch(e) {} }
+        return;
+      }
+      if (loc) enPosicion({coords: {latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy}, timestamp: loc.time || Date.now()});
+    });
+  } catch(e) { enErrorGps({code: 2}); }
+}
+
+async function pedirPermisoNotificaciones() {
+  if (!NATIVO || leer('tx_permNotif', false)) return;
+  try { await CAP.registerPlugin('LocalNotifications').requestPermissions(); } catch(e) {}
+  guardar('tx_permNotif', true);
+}
+
+/* ---------- Pantalla encendida ---------- */
+async function pedirWakeLock() {
+  try { if (!NATIVO && 'wakeLock' in navigator && actual) wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
+}
+function soltarWakeLock() { try { wakeLock && wakeLock.release(); } catch(e) {} wakeLock = null; }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { pedirWakeLock(); tick(); }
+});
+
+/* ---------- Envío de reportes ---------- */
+async function enviar(manual) {
+  ultimoIntento = Date.now();
+  if (!conf.url) { if (manual) aviso('No hay dirección de sitio web configurada en Ajustes.'); estadoSync(); return; }
+  const pendientes = viajes.filter(v => !v.enviado).slice(0, 200);
+  const cuerpo = { clave: conf.clave, vehiculo: conf.patente, conductor: conf.conductor, enviado_en: Date.now(),
+    estado: { ocupado: !!actual, monto_actual: actual ? actual.monto : 0,
+              lat: ultimaPos ? ultimaPos.lat : null, lng: ultimaPos ? ultimaPos.lng : null },
+    viajes: pendientes.map(({enviado, ...v}) => v) };
+  try {
+    const r = await fetch(conf.url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cuerpo) });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    const ids = new Set(j.recibidos || []);
+    viajes.forEach(v => { if (ids.has(v.id)) v.enviado = true; });
+    guardar('tx_viajes', viajes);
+    guardar('tx_ultimoEnvio', Date.now());
+    if (manual) aviso('Reporte enviado: ' + ids.size + ' viaje(s).');
+  } catch(e) {
+    guardar('tx_errorEnvio', String(e.message || e));
+    if (manual) aviso('No se pudo enviar: ' + (e.message || e));
+  }
+  estadoSync(); pintarHist();
+}
+
+function estadoSync() {
+  const pend = viajes.filter(v => !v.enviado).length;
+  if (!conf.url) { $('ptSync').className = 'pt'; $('txtSync').textContent = 'Sin envío'; return; }
+  const ult = leer('tx_ultimoEnvio', 0);
+  $('ptSync').className = 'pt ' + (pend === 0 ? 'ok' : 'med');
+  $('txtSync').textContent = pend ? pend + ' pendiente' + (pend > 1 ? 's' : '') : (ult ? 'Enviado ' + new Date(ult).toLocaleTimeString('es-CL', {hour:'2-digit', minute:'2-digit'}) : 'Al día');
+}
+
+// Envía cuando ya pasó el intervalo elegido. Se revisa cada 20 s y con cada lectura de GPS,
+// así los reportes siguen saliendo aunque la app esté en segundo plano.
+function revisarEnvio() {
+  if (conf.url && Date.now() - ultimoIntento >= Math.max(1, +conf.intervalo) * 60000) enviar();
+}
+function programarEnvio() { ultimoIntento = Date.now(); }
+window.addEventListener('online', () => enviar());
+
+/* ---------- Pantallas ---------- */
+let tAviso;
+function aviso(t) { const a = $('v-conf').classList.contains('on') ? $('avisoConf') : $('aviso'); a.textContent = t; clearTimeout(tAviso); tAviso = setTimeout(() => { a.textContent = ''; }, 7000); }
+
+function pintar() {
+  const t = actual ? actual.t : {metros:+conf.metros, seg:+conf.seg};
+  $('chipVeh').textContent = conf.patente ? conf.patente + (conf.conductor ? ' · ' + conf.conductor : '') : 'Sin vehículo';
+  $('estado').textContent = actual ? 'OCUPADO' : 'LIBRE';
+  $('estado').className = 'estado ' + (actual ? 'ocupado' : 'libre');
+  $('monto').textContent = pesos(actual ? actual.monto : 0);
+  $('km').textContent = kmTxt(actual ? actual.metros : 0);
+  $('tiempo').textContent = hms(actual ? actual.seg : 0);
+  $('tramos').textContent = actual ? actual.tramos : 0;
+  const m = actual ? actual.accM : 0, s = actual ? actual.accSeg : 0;
+  $('tDist').textContent = Math.floor(m) + ' / ' + t.metros + ' m';
+  $('tSeg').textContent = Math.floor(s) + ' / ' + t.seg + ' s';
+  $('bDist').style.width = Math.min(100, m / t.metros * 100) + '%';
+  $('bSeg').style.width = Math.min(100, s / t.seg * 100) + '%';
+  const b = $('btnAccion');
+  b.textContent = actual ? 'TERMINAR VIAJE' : 'INICIAR VIAJE';
+  b.className = 'btn ' + (actual ? 'fin' : 'ini');
+}
+
+function delDia() { const d = $('fDia').value || diaLocal(Date.now()); return viajes.filter(v => diaLocal(v.inicio) === d); }
+
+function pintarHist() {
+  const lista = delDia();
+  $('rMonto').textContent = pesos(lista.reduce((a, v) => a + v.monto, 0));
+  $('rViajes').textContent = lista.length;
+  $('rKm').textContent = kmTxt(lista.reduce((a, v) => a + v.distancia_m, 0));
+  $('lista').innerHTML = lista.length ? lista.map(v => {
+    const h = new Date(v.inicio).toLocaleTimeString('es-CL', {hour:'2-digit', minute:'2-digit'});
+    return `<div class="viaje"><div>${h} · ${kmTxt(v.distancia_m)} km · ${hms(v.duracion_s)}<small>${v.tramos} tramos · ${v.enviado ? 'enviado ✓' : 'pendiente de envío'}</small></div><b>${pesos(v.monto)}</b></div>`;
+  }).join('') : '<div class="vacio">No hay viajes registrados este día.</div>';
+  estadoSync();
+}
+
+function csvDia() {
+  const filas = [['id','vehiculo','conductor','inicio','fin','duracion_s','distancia_m','tramos','bajada','valor_tramo','monto']];
+  delDia().forEach(v => filas.push([v.id, v.vehiculo, v.conductor, new Date(v.inicio).toLocaleString('es-CL'), new Date(v.fin).toLocaleString('es-CL'), v.duracion_s, v.distancia_m, v.tramos, v.bajada, v.valor_tramo, v.monto]));
+  return filas.map(f => f.map(x => '"' + String(x ?? '').replace(/"/g, '""') + '"').join(';')).join('\n');
+}
+
+function ver(v) {
+  document.querySelectorAll('.vista').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (v === 'hist') pintarHist();
+}
+
+function cargarForm() {
+  $('cPatente').value = conf.patente; $('cConductor').value = conf.conductor;
+  $('cBajada').value = conf.bajada; $('cTramo').value = conf.tramo; $('cMetros').value = conf.metros; $('cSeg').value = conf.seg;
+  $('cUrl').value = conf.url; $('cClave').value = conf.clave; $('cInt').value = String(conf.intervalo);
+}
+
+/* ---------- Eventos ---------- */
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => ver(b.dataset.v)));
+$('btnAccion').addEventListener('click', () => actual ? $('mFin').classList.add('on') : iniciar());
+$('noFin').addEventListener('click', () => $('mFin').classList.remove('on'));
+$('siFin').addEventListener('click', () => { $('mFin').classList.remove('on'); terminar(); });
+$('okCobro').addEventListener('click', () => $('mCobro').classList.remove('on'));
+$('fDia').addEventListener('change', pintarHist);
+$('btnEnviar').addEventListener('click', () => enviar(true));
+$('btnCsv').addEventListener('click', async () => {
+  const txt = csvDia();
+  try { if (navigator.share) { await navigator.share({title:'Viajes ' + ($('fDia').value || diaLocal(Date.now())), text: txt}); return; } } catch(e) {}
+  try { await navigator.clipboard.writeText(txt); aviso('CSV copiado al portapapeles.'); } catch(e) { aviso('No se pudo copiar el CSV.'); }
+});
+$('fConf').addEventListener('submit', e => {
+  e.preventDefault();
+  conf = { patente: $('cPatente').value.trim().toUpperCase(), conductor: $('cConductor').value.trim(),
+    bajada: +$('cBajada').value, tramo: +$('cTramo').value, metros: +$('cMetros').value, seg: +$('cSeg').value,
+    url: $('cUrl').value.trim(), clave: $('cClave').value, intervalo: +$('cInt').value };
+  guardar('tx_conf', conf);
+  programarEnvio(); pintar(); estadoSync();
+  aviso(actual ? 'Guardado. La nueva tarifa se aplicará desde el próximo viaje.' : 'Configuración guardada.');
+});
+$('btnProbar').addEventListener('click', () => enviar(true));
+
+/* ---------- Arranque ---------- */
+$('fDia').value = diaLocal(Date.now());
+cargarForm();
+if (actual) { tick(); pedirWakeLock(); aviso('Se recuperó el viaje en curso.'); }
+iniciarGps();
+pedirPermisoNotificaciones();
+setInterval(tick, 1000);
+setInterval(revisarEnvio, 20000);
+programarEnvio();
+pintar(); estadoSync();
+if (!NATIVO && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
